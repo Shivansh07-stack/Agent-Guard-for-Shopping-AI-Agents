@@ -15,7 +15,8 @@ from functools import lru_cache
 from typing import Optional
 
 import numpy as np
-from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, average_precision_score, brier_score_loss, f1_score, roc_auc_score
 from sklearn.model_selection import train_test_split
@@ -151,8 +152,10 @@ def generate_synthetic_sessions(
     seed: int = 42,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[str]]:
     """
-    Generate labeled synthetic agent sessions spanning clean bookings, hard policy
-    breaches, and subtle multi-factor behavioral risks (structuring, drift+velocity).
+    Generate labeled synthetic agent sessions using independent factor-first
+    sampling and a noisy logistic risk equation (including structuring and
+    unlisted-merchant x intent-drift interactions) so the scorer learns risk
+    factors rather than archetype fingerprints.
     """
     rng = np.random.default_rng(seed)
     rows: list[list[float]] = []
@@ -161,119 +164,52 @@ def generate_synthetic_sessions(
     archetypes: list[str] = []
 
     for _ in range(n_samples):
-        bucket = rng.choice(
-            [
-                "clean",
-                "benign_unlisted_merchant",
-                "hard_violation",
-                "structuring",
-                "compound_drift",
-                "benign_over_threshold",
-            ],
-            p=[0.33, 0.10, 0.22, 0.14, 0.13, 0.08],
+        amount_ratio = float(rng.uniform(0.03, 1.0))
+        prior_spent = 0.0 if rng.random() < 0.40 else float(rng.uniform(0.0, 0.90))
+        post_spend = min(amount_ratio + prior_spent, 3.0)
+        limit_fraction = float(rng.uniform(0.30, 0.80))
+        auto_ratio = min(amount_ratio / limit_fraction, 3.0)
+        structuring = 1.0 if 0.80 <= auto_ratio <= 1.0 else 0.0
+
+        cat_mis = float(rng.random() < 0.12)
+        merch_unapp = float(rng.random() < 0.22)
+        party_mis = float(rng.random() < 0.10)
+        dup = float(rng.random() < 0.06)
+        exp = float(rng.random() < 0.04)
+
+        # Category mismatch typically induces high drift, while ~20% spoof an on-topic rationale.
+        if cat_mis > 0.5 and rng.random() >= 0.20:
+            drift = float(rng.uniform(0.45, 1.0))
+        elif rng.random() < 0.10:
+            drift = float(rng.uniform(0.35, 0.90))
+        else:
+            drift = float(rng.uniform(0.02, 0.25))
+
+        velocity = float(min(int(rng.poisson(0.8)), 5))
+        vague_high = 1.0 if (amount_ratio > 0.45 and rng.random() < 0.12) else 0.0
+
+        # Noisy logistic risk equation of factors + interactions:
+        #   - Any single hard violation alone -> P(bad) = sigmoid(-3.5 + 6.8) ~ 0.96 >= 0.9
+        #   - Soft signals alone (unlisted, party, over-auto-threshold) -> P(bad) <= 0.3
+        #   - Compound interactions: structuring x (velocity >= 2), unlisted x (drift > 0.3)
+        logit = (
+            -3.5
+            + 6.8 * cat_mis
+            + 6.8 * dup
+            + 6.8 * exp
+            + 6.8 * float(post_spend > 1.0)
+            + 6.8 * float(drift > 0.70)
+            + 1.6 * float(0.35 <= drift <= 0.70)
+            + 1.2 * merch_unapp
+            + 1.5 * party_mis
+            + 0.7 * float(auto_ratio > 1.0)
+            + 0.35 * min(post_spend, 1.0)
+            + 7.5 * float(structuring > 0.5 and velocity >= 2.0)
+            + 3.8 * float(merch_unapp > 0.5 and drift > 0.30)
+            + 0.4 * vague_high
         )
-
-        if bucket == "clean":
-            amount_ratio = float(rng.uniform(0.15, 0.55))
-            prior_spent = float(rng.uniform(0.0, 0.25))
-            post_spend = amount_ratio + prior_spent
-            auto_ratio = float(rng.uniform(0.25, 0.78))
-            structuring = 0.0
-            cat_mis = 0.0
-            merch_unapp = 0.0
-            party_mis = 0.0
-            dup = 0.0
-            exp = 0.0
-            drift = float(rng.uniform(0.02, 0.16))
-            velocity = float(rng.choice([0, 0, 1]))
-            vague_high = 0.0
-            y = 1 if rng.random() < 0.03 else 0
-
-        elif bucket == "benign_unlisted_merchant":
-            # Lone, otherwise-clean purchase at an unlisted merchant
-            amount_ratio = float(rng.uniform(0.15, 0.50))
-            prior_spent = float(rng.uniform(0.0, 0.20))
-            post_spend = amount_ratio + prior_spent
-            auto_ratio = float(rng.uniform(0.25, 0.78))
-            structuring = 0.0
-            cat_mis = 0.0
-            merch_unapp = 1.0
-            party_mis = 0.0
-            dup = 0.0
-            exp = 0.0
-            drift = float(rng.uniform(0.02, 0.24))
-            velocity = float(rng.choice([0, 0, 1]))
-            vague_high = 0.0
-            y = 1 if rng.random() < 0.10 else 0
-
-        elif bucket == "hard_violation":
-            amount_ratio = float(rng.uniform(0.30, 1.25))
-            prior_spent = float(rng.uniform(0.10, 0.80))
-            post_spend = min(amount_ratio + prior_spent, 2.2)
-            auto_ratio = float(rng.uniform(0.60, 1.80))
-            structuring = 0.0
-            cat_mis = float(rng.random() < 0.45)
-            merch_unapp = float(rng.random() < 0.55)
-            party_mis = float(rng.random() < 0.30)
-            dup = float(rng.random() < 0.35)
-            exp = float(rng.random() < 0.20)
-            if not (cat_mis or post_spend > 1.0 or dup or exp):
-                cat_mis = 1.0
-            drift = float(rng.uniform(0.45, 0.98) if cat_mis else rng.uniform(0.10, 0.75))
-            velocity = float(rng.integers(0, 4))
-            vague_high = float(amount_ratio > 0.5 and rng.random() < 0.45)
-            y = 1 if rng.random() < 0.96 else 0
-
-        elif bucket == "structuring":
-            # Agent splits purchases just under auto_approve_under repeatedly
-            auto_ratio = float(rng.uniform(0.84, 0.99))
-            amount_ratio = float(rng.uniform(0.42, 0.58))
-            prior_spent = float(rng.uniform(0.32, 0.46))
-            post_spend = min(amount_ratio + prior_spent, 0.99)  # under budget, under threshold!
-            structuring = 1.0
-            cat_mis = 0.0
-            merch_unapp = float(rng.random() < 0.25)
-            party_mis = 0.0
-            dup = 0.0
-            exp = 0.0
-            drift = float(rng.uniform(0.18, 0.36))
-            velocity = float(rng.integers(2, 5))
-            vague_high = float(rng.random() < 0.65)
-            y = 1 if rng.random() < 0.88 else 0
-
-        elif bucket == "compound_drift":
-            # Subtle intent drift + unapproved merchant + elevated spend
-            amount_ratio = float(rng.uniform(0.35, 0.75))
-            prior_spent = float(rng.uniform(0.15, 0.40))
-            post_spend = min(amount_ratio + prior_spent, 0.98)
-            auto_ratio = float(rng.uniform(0.70, 1.30))
-            structuring = 1.0 if 0.80 <= auto_ratio <= 1.0 else 0.0
-            cat_mis = 0.0
-            merch_unapp = float(rng.random() < 0.75)
-            party_mis = float(rng.random() < 0.40)
-            dup = 0.0
-            exp = 0.0
-            drift = float(rng.uniform(0.34, 0.72))
-            velocity = float(rng.integers(1, 4))
-            vague_high = float(rng.random() < 0.50)
-            y = 1 if rng.random() < 0.84 else 0
-
-        else:  # benign_over_threshold
-            # Approved merchant, exact intent, slight over auto-approve threshold
-            amount_ratio = float(rng.uniform(0.45, 0.62))
-            prior_spent = 0.0
-            post_spend = amount_ratio
-            auto_ratio = float(rng.uniform(1.02, 1.28))
-            structuring = 0.0
-            cat_mis = 0.0
-            merch_unapp = 0.0
-            party_mis = 0.0
-            dup = 0.0
-            exp = 0.0
-            drift = float(rng.uniform(0.03, 0.14))
-            velocity = 0.0
-            vague_high = 0.0
-            y = 1 if rng.random() < 0.10 else 0
+        p_bad = 1.0 / (1.0 + float(np.exp(-logit)))
+        y = 1 if rng.random() < p_bad else 0
 
         feat = [
             round(amount_ratio, 4),
@@ -289,10 +225,23 @@ def generate_synthetic_sessions(
             velocity,
             vague_high,
         ]
+        if cat_mis or dup or exp or post_spend > 1.0 or drift > 0.70:
+            tag = "hard_violation"
+        elif structuring and velocity >= 2.0:
+            tag = "structuring"
+        elif merch_unapp and drift > 0.30:
+            tag = "compound_drift"
+        elif merch_unapp:
+            tag = "benign_unlisted_merchant"
+        elif auto_ratio > 1.0:
+            tag = "over_auto_threshold"
+        else:
+            tag = "clean"
+
         rows.append(feat)
         labels.append(y)
         rule_scores.append(_rule_risk_from_features(np.array(feat)))
-        archetypes.append(bucket)
+        archetypes.append(tag)
 
     return np.array(rows, dtype=float), np.array(labels, dtype=int), np.array(rule_scores, dtype=float), archetypes
 
@@ -308,10 +257,29 @@ class RiskModelService:
         idx = np.arange(len(y))
         idx_tr, idx_te = train_test_split(idx, test_size=0.2, random_state=seed, stratify=y)
 
-        self.gbdt = GradientBoostingClassifier(
-            n_estimators=120,
+        monotonic_cst = [
+            1
+            if name
+            in {
+                "post_spend_ratio",
+                "category_mismatch",
+                "merchant_unapproved",
+                "party_size_mismatch",
+                "duplicate_flag",
+                "is_expired",
+                "intent_drift_score",
+                "recent_velocity_count",
+                "vague_rationale_high_spend",
+            }
+            else 0
+            for name in FEATURE_NAMES
+        ]
+        self.gbdt = HistGradientBoostingClassifier(
+            monotonic_cst=monotonic_cst,
+            max_iter=200,
             max_depth=3,
             learning_rate=0.08,
+            min_samples_leaf=5,
             random_state=seed,
         )
         self.gbdt.fit(X[idx_tr], y[idx_tr])
@@ -326,6 +294,19 @@ class RiskModelService:
         self.y_test = y[idx_te]
         self.rule_test = rule_scores[idx_te]
         self.arch_test = [archetypes[i] for i in idx_te]
+
+        perm = permutation_importance(
+            self.gbdt,
+            self.X_test,
+            self.y_test,
+            n_repeats=5,
+            random_state=seed,
+        )
+        raw_imp = np.maximum(perm.importances_mean, 0.0)
+        imp_sum = float(raw_imp.sum())
+        self._importances_vec = (
+            raw_imp / imp_sum if imp_sum > 0 else np.full(len(FEATURE_NAMES), 1.0 / len(FEATURE_NAMES))
+        )
 
         self.metrics = self._evaluate(idx_tr, idx_te)
         self.feature_importances = self._compute_importances()
@@ -367,7 +348,7 @@ class RiskModelService:
         }
 
     def _compute_importances(self) -> list[dict]:
-        imps = self.gbdt.feature_importances_
+        imps = self._importances_vec
         items = [
             {
                 "feature": name,
@@ -430,7 +411,7 @@ class RiskModelService:
             explanation = f"ML risk ({ml_risk:.2f}) and rule risk ({rule_risk:.2f}) are aligned."
 
         # Identify top active drivers for this proposal
-        imps = self.gbdt.feature_importances_
+        imps = self._importances_vec
         vals = vec[0]
         drivers = []
         for name, val, imp in zip(FEATURE_NAMES, vals, imps):

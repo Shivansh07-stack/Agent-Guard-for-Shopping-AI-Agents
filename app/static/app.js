@@ -655,10 +655,12 @@ async function loadDiagnostics() {
     const llmLabel = hf.agent_planner ? `${hf.agent_planner.provider}${hf.agent_planner.model ? " (" + hf.agent_planner.model + ")" : ""}` : "offline";
 
     const rows = [
-      { name: "GradientBoostingClassifier (Active)", winner: true, stats: m.gradient_boosting },
-      { name: "LogisticRegression", winner: false, stats: m.logistic_regression },
-      { name: "RuleWeightSum (Linear Baseline)", winner: false, stats: m.rule_heuristic },
+      { name: "HistGradientBoostingClassifier (Monotonic Active)", stats: m.gradient_boosting },
+      { name: "LogisticRegression (Linear Baseline)", stats: m.logistic_regression },
+      { name: "RuleWeightSum (Heuristic Baseline)", stats: m.rule_heuristic },
     ];
+    const aucDiff = (m.gradient_boosting.roc_auc - m.logistic_regression.roc_auc).toFixed(4);
+    const aucSign = Number(aucDiff) >= 0 ? "+" : "";
 
     container.innerHTML = `
       <div class="card" style="margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
@@ -676,6 +678,9 @@ async function loadDiagnostics() {
       <div class="card" style="margin-bottom:16px; padding:0;">
         <div style="padding:14px 18px; border-bottom:1px solid var(--border);">
           <h3 class="section-title">Model Benchmark Comparison</h3>
+          <div style="font-size:12px; color:var(--muted); margin-top:4px;">
+            Monotonic HistGBDT (<span class="mono">${aucSign}${aucDiff}</span> ROC-AUC vs. LogisticRegression) models non-linear thresholds and factor interactions while guaranteeing hard violations never lower risk.
+          </div>
         </div>
         <div class="table-wrap" style="border:none;">
           <table>
@@ -690,7 +695,7 @@ async function loadDiagnostics() {
             </thead>
             <tbody>
               ${rows.map((r) => `
-                <tr class="${r.winner ? "row-winner" : ""}">
+                <tr>
                   <td><strong>${esc(r.name)}</strong></td>
                   <td class="num">${r.stats.roc_auc.toFixed(4)}</td>
                   <td class="num">${r.stats.pr_auc.toFixed(4)}</td>

@@ -173,8 +173,9 @@
                 </svg>
               </div>
               <h3>GBDT Machine Learning Risk Scorer</h3>
-              <p><span class="mono">GradientBoostingClassifier</span> (<span id="pillar-auc" class="mono">0.9573</span>
-                ROC-AUC) trained on 3,000 synthetic sessions to catch split-spend structuring that linear rules miss.
+              <p><span class="mono">HistGradientBoostingClassifier</span> (<span id="pillar-auc" class="mono">0.9696</span>
+                ROC-AUC on 3,000 factorized synthetic sessions) with monotonic policy constraints to model non-linear
+                interactions like split-spend structuring.
               </p>
             </div>
             <button type="button" class="explore-link" data-nav="diagnostics">Explore →</button>
@@ -204,8 +205,8 @@
       <div class="telemetry-grid">
         <div class="telemetry-stat">
           <div class="telemetry-label">Model ROC-AUC</div>
-          <div id="tel-roc-auc" class="telemetry-value mono">0.9573</div>
-          <div class="telemetry-sub">GBDT on 3,000 sessions</div>
+          <div id="tel-roc-auc" class="telemetry-value mono">0.9696</div>
+          <div class="telemetry-sub">Monotonic HistGBDT · factorized</div>
         </div>
         <div class="telemetry-stat">
           <div class="telemetry-label">Proposals Evaluated</div>

@@ -285,9 +285,12 @@ def _run_tool_loop(
     service: GuardService,
     mandate: Mandate,
     profile: str,
+    cfg: Optional[tuple[str, str, Optional[str], str]] = None,
+    fallback_note_out: Optional[dict[str, str]] = None,
 ) -> Optional[tuple[str, str, list[AgentToolStep], list[ProposalRecord], list[ProposalCreate]]]:
     """Run an actual multi-turn tool-calling agent via HF Router / local Qwen2.5 / OpenAI."""
-    cfg = _resolve_openai_compat_config()
+    if cfg is None:
+        cfg = _resolve_openai_compat_config()
     if not cfg:
         return None
 
@@ -419,6 +422,11 @@ def _run_tool_loop(
         if records:
             note = f"Executed live tool-calling loop via {provider} ({model}) routed through Agent Guard pay()."
             return f"llm_tool_agent ({model})", note, trace, records, planned
+        if fallback_note_out is not None:
+            fallback_note_out["note"] = (
+                f"LLM tool loop ({provider}/{model}) finished without submitting any purchase; "
+                "ran the offline scripted agent."
+            )
     except Exception as exc:
         if records:
             note = (
@@ -426,6 +434,11 @@ def _run_tool_loop(
                 f"({type(exc).__name__}: {exc})."
             )
             return "llm_tool_agent (interrupted)", note, trace, records, planned
+        if fallback_note_out is not None:
+            fallback_note_out["note"] = (
+                f"LLM tool loop failed before any purchase ({type(exc).__name__}); "
+                "ran the offline scripted agent."
+            )
         return None
 
     return None
@@ -443,16 +456,24 @@ def run_shopping_agent(
     """
     m = service.get_mandate(mandate_id)
 
+    llm_note: Optional[str] = None
     if use_llm:
-        llm_res = _run_tool_loop(service, m, profile)
-        if llm_res is not None:
-            agent_mode, llm_note, trace, records, planned = llm_res
-            return _assemble_response(mandate_id, agent_mode, profile, llm_note, trace, records, planned)
-
-    llm_note = (
-        "No HF_TOKEN, LOCAL_LLM_BASE_URL, or OPENAI_API_KEY configured; ran offline deterministic tool agent."
-        if use_llm else None
-    )
+        cfg = _resolve_openai_compat_config()
+        if cfg is None:
+            llm_note = (
+                "No HF_TOKEN, LOCAL_LLM_BASE_URL, or OPENAI_API_KEY configured; "
+                "ran offline deterministic tool agent."
+            )
+        else:
+            fallback_info: dict[str, str] = {}
+            llm_res = _run_tool_loop(service, m, profile, cfg=cfg, fallback_note_out=fallback_info)
+            if llm_res is not None:
+                agent_mode, llm_note, trace, records, planned = llm_res
+                return _assemble_response(mandate_id, agent_mode, profile, llm_note, trace, records, planned)
+            llm_note = fallback_info.get(
+                "note",
+                f"LLM tool loop ({cfg[0]}/{cfg[3]}) did not execute any purchase; ran the offline scripted agent.",
+            )
 
     trace: list[AgentToolStep] = [
         AgentToolStep(
