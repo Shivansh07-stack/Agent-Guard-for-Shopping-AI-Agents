@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent Guard · Autonomous Commerce Protection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body>
+  <!-- Sticky Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand-link" data-nav="home" href="#overview">
+        <span class="brand-emblem" aria-hidden="true">AG</span>
+        <span>Agent Guard</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <button type="button" class="nav-link active" data-nav="home">Overview</button>
+        <button type="button" class="nav-link" data-nav="overview">Mandates &amp; Proposals</button>
+        <button type="button" class="nav-link" data-nav="simulator">Agent Simulator</button>
+        <button type="button" class="nav-link" data-nav="diagnostics">ML Risk Model</button>
+        <button type="button" class="nav-link" data-nav="ledger">Audit Ledger</button>
+      </nav>
+
+      <div class="header-right">
+        <span id="header-integrity-pill" class="badge badge-allow">Chain Verified</span>
+        <button id="btn-header-cta" type="button" class="btn-primary btn-sm">Launch Dashboard</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== FRONT PAGE (DEFAULT / OVERVIEW) ==================== -->
+  <div id="home-view">
+    <!-- 1. Hero Banner -->
+    <section class="hero-section">
+      <div class="hero-inner">
+        <div>
+          <span class="eyebrow">AUTONOMOUS COMMERCE PROTECTION</span>
+          <h1 class="hero-title">Policy guardrails and real-time risk scoring for AI shopping agents.</h1>
+          <p class="hero-subtitle">
+            Enforce human spending mandates with deterministic <span class="mono">allow</span>, <span
+              class="mono">review</span>, and <span class="mono">block</span> verdicts, semantic intent-drift checks,
+            and SHA-256 audit logging before any payment rail is touched.
+          </p>
+          <div class="hero-actions">
+            <button id="btn-hero-dashboard" type="button" class="btn-primary btn-lg">Open Live Dashboard</button>
+            <button id="btn-hero-demo" type="button" class="btn-outline btn-lg">Run 5-Scenario Demo</button>
+          </div>
+        </div>
+
+        <!-- Signature Active Mandate Virtual Card -->
+        <div class="hero-card-stage">
+          <div class="mandate-virtual-card">
+            <div class="vcard-top">
+              <span class="vcard-label">ACTIVE SPENDING MANDATE</span>
+              <span id="hero-card-category" class="badge badge-blue mono"
+                style="background:rgba(255,255,255,0.14); color:#ffffff;">DINING</span>
+            </div>
+            <div class="vcard-chip" aria-hidden="true"></div>
+            <h2 id="hero-card-title" class="vcard-title" style="margin-top:16px;">Team dinner on Friday</h2>
+            <div id="hero-card-merchants" class="vcard-merchants">Approved: Trattoria Rosa, Osteria Blu · Party of 4
+            </div>
+            <div class="vcard-metrics">
+              <div>
+                <div class="vcard-metric-label">Budget Limit</div>
+                <div id="hero-card-budget" class="vcard-metric-val mono">$200.00</div>
+              </div>
+              <div>
+                <div class="vcard-metric-label">Auto-Approve Limit</div>
+                <div id="hero-card-auto" class="vcard-metric-val mono">&lt; $120.00</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="floating-verdict-card">
+            <div class="floating-verdict-head">
+              <span>Guard Verdict</span>
+              <span id="hero-verdict-pill" class="badge badge-allow mono">ALLOW</span>
+            </div>
+            <div id="hero-verdict-sub" class="floating-verdict-sub">
+              Policy rules, GBDT risk scorer, and BGE intent check active on MockPaymentRail.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Quick-Action Utility Strip -->
+    <section class="utility-strip" aria-label="Quick actions">
+      <div class="utility-grid">
+        <button type="button" class="utility-item" data-quick="create-mandate">
+          <svg class="utility-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <line x1="12" y1="9" x2="12" y2="15" />
+            <line x1="9" y1="12" x2="15" y2="12" />
+          </svg>
+          <span>Create Mandate</span>
+        </button>
+        <button type="button" class="utility-item" data-quick="review-queue">
+          <svg class="utility-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4" />
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+          </svg>
+          <span>Review Queue</span>
+        </button>
+        <button type="button" class="utility-item" data-quick="run-agent">
+          <svg class="utility-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="5 3 19 12 5 21 5 3" />
+          </svg>
+          <span>Run AI Agent</span>
+        </button>
+        <button type="button" class="utility-item" data-quick="ml-benchmarks">
+          <svg class="utility-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <span>ML Benchmarks</span>
+        </button>
+        <button type="button" class="utility-item" data-quick="verify-ledger">
+          <svg class="utility-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span>Verify Ledger</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Three Core Pillars (#F7F8F9 Band) -->
+    <section class="pillars-band">
+      <div class="band-inner">
+        <div class="band-header">
+          <h2>Built for accountable autonomous spending</h2>
+          <p>Three coordinated layers evaluate every agent proposal before settlement.</p>
+        </div>
+
+        <div class="pillars-grid">
+          <article class="pillar-card">
+            <div>
+              <div class="pillar-icon-wrap" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </div>
+              <h3>Deterministic Policy &amp; Intent Guardrails</h3>
+              <p>8 composable rules plus local <span class="mono">Xenova/bge-small-en-v1.5</span> semantic intent-drift
+                detection catching spoofed categories and hidden upgrades.</p>
+            </div>
+            <button type="button" class="explore-link" data-nav="overview">Explore →</button>
+          </article>
+
+          <article class="pillar-card">
+            <div>
+              <div class="pillar-icon-wrap" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+              </div>
+              <h3>GBDT Machine Learning Risk Scorer</h3>
+              <p><span class="mono">GradientBoostingClassifier</span> (<span id="pillar-auc" class="mono">0.9573</span>
+                ROC-AUC) trained on 3,000 synthetic sessions to catch split-spend structuring that linear rules miss.
+              </p>
+            </div>
+            <button type="button" class="explore-link" data-nav="diagnostics">Explore →</button>
+          </article>
+
+          <article class="pillar-card">
+            <div>
+              <div class="pillar-icon-wrap" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </div>
+              <h3>Tamper-Evident SHA-256 Audit Ledger</h3>
+              <p>Atomic SQLite transactions with cryptographic hash chaining that pinpoints the exact <span
+                  class="mono">broken_at</span> row if history is altered.</p>
+            </div>
+            <button type="button" class="explore-link" data-nav="ledger">Explore →</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Live System Telemetry Band (#002663 Deep Navy) -->
+    <section class="telemetry-band" aria-label="Live system telemetry">
+      <div class="telemetry-grid">
+        <div class="telemetry-stat">
+          <div class="telemetry-label">Model ROC-AUC</div>
+          <div id="tel-roc-auc" class="telemetry-value mono">0.9573</div>
+          <div class="telemetry-sub">GBDT on 3,000 sessions</div>
+        </div>
+        <div class="telemetry-stat">
+          <div class="telemetry-label">Proposals Evaluated</div>
+          <div id="tel-total-props" class="telemetry-value mono">0</div>
+          <div id="tel-exec-sub" class="telemetry-sub">Across active mandates</div>
+        </div>
+        <div class="telemetry-stat">
+          <div class="telemetry-label">Blocked / Losses Prevented</div>
+          <div id="tel-stopped" class="telemetry-value mono">$0.00</div>
+          <div id="tel-stopped-sub" class="telemetry-sub">0 off-script attempts stopped</div>
+        </div>
+        <div class="telemetry-stat">
+          <div class="telemetry-label">Audit Chain Status</div>
+          <div id="tel-chain-status" class="telemetry-value">Verified</div>
+          <div id="tel-chain-sub" class="telemetry-sub mono">0 SHA-256 entries checked</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== LIVE GUARD WORKSPACE ==================== -->
+  <div id="dashboard-view" class="hidden">
+    <!-- Mandate Context Strip -->
+    <div class="workspace-context">
+      <div class="workspace-context-inner">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label for="mandate-select" style="font-size:12px; font-weight:700; color:var(--heading);">Active
+            Mandate</label>
+          <select id="mandate-select" class="mandate-select" aria-label="Active mandate"></select>
+          <span id="mandate-policy-summary" style="font-size:12px; color:var(--muted);">Loading mandate…</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button id="btn-reset-demo" type="button" class="btn-ghost btn-sm">Reset Demo</button>
+        </div>
+      </div>
+    </div>
+
+    <main class="workspace-main">
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="Mandate key metrics">
+        <div class="card kpi-card">
+          <div class="kpi-label">Remaining Budget</div>
+          <div id="kpi-remaining" class="kpi-value mono">$0.00</div>
+          <div class="budget-bar" role="progressbar" aria-label="Budget utilization">
+            <div id="bar-spent" class="seg-spent" style="width: 0%"></div>
+            <div id="bar-held" class="seg-held" style="width: 0%"></div>
+          </div>
+          <div id="kpi-budget-sub" class="kpi-sub mono">Spent $0.00 · Held $0.00</div>
+        </div>
+
+        <div class="card kpi-card">
+          <div class="kpi-label">Pending Reviews</div>
+          <div id="kpi-pending" class="kpi-value mono">0</div>
+          <div id="kpi-pending-sub" class="kpi-sub">Awaiting human approval</div>
+        </div>
+
+        <div class="card kpi-card">
+          <div class="kpi-label">Blocked / Losses Prevented</div>
+          <div id="kpi-stopped-amt" class="kpi-value blue mono">$0.00</div>
+          <div id="kpi-stopped-sub" class="kpi-sub">0 attempts stopped</div>
+        </div>
+
+        <div class="card kpi-card">
+          <div class="kpi-label">Audit Chain Length &amp; Integrity</div>
+          <div id="kpi-audit-count" class="kpi-value mono">0</div>
+          <div id="kpi-audit-status" class="kpi-sub">Verifying hash chain…</div>
+        </div>
+      </section>
+
+      <!-- Workspace Tabs -->
+      <nav class="tabs-nav" role="tablist" aria-label="Dashboard sections">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">
+          Overview &amp; Proposals
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="simulator">
+          Agent Simulator &amp; Walkthrough
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="diagnostics">
+          ML &amp; Risk Diagnostics
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="ledger">
+          Cryptographic Audit Ledger
+        </button>
+      </nav>
+
+      <!-- Tab 1: Mandates & Proposals -->
+      <section id="tab-overview" class="tab-panel" role="tabpanel">
+        <div class="overview-grid">
+          <div>
+            <div class="section-header">
+              <h2 class="section-title">Human Review Queue &amp; Proposal Feed</h2>
+              <span id="proposal-count-pill" class="badge badge-neutral mono">0 proposals</span>
+            </div>
+            <div id="proposals-feed" class="proposal-stack"></div>
+          </div>
+
+          <aside class="card">
+            <div class="section-header">
+              <h2 class="section-title">Interactive Proposal Composer</h2>
+              <span class="badge badge-blue">Live Guard</span>
+            </div>
+
+            <div class="preset-chips" aria-label="Quick proposal presets">
+              <button type="button" class="chip" data-preset="clean">Clean Booking</button>
+              <button type="button" class="chip" data-preset="unseen">Unseen Semantic Drift</button>
+              <button type="button" class="chip" data-preset="structuring">Structuring</button>
+              <button type="button" class="chip" data-preset="unlisted">Unlisted Merchant</button>
+              <button type="button" class="chip" data-preset="over_budget">Over Budget</button>
+            </div>
+
+            <form id="proposal-form" class="form-grid">
+              <div class="field">
+                <label for="prop-agent">Agent ID</label>
+                <input id="prop-agent" type="text" value="shopping-agent-v1" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="prop-category">Category</label>
+                <input id="prop-category" type="text" value="dining" maxlength="40" required />
+              </div>
+              <div class="field">
+                <label for="prop-merchant">Merchant</label>
+                <input id="prop-merchant" type="text" value="Trattoria Rosa" maxlength="80" required />
+              </div>
+              <div class="field">
+                <label for="prop-amount">Amount ($)</label>
+                <input id="prop-amount" class="mono" type="number" step="0.01" min="0.01" value="80.00" required />
+              </div>
+              <div class="field full">
+                <label for="prop-party">Party Size (optional)</label>
+                <input id="prop-party" class="mono" type="number" min="1" max="1000" value="4" />
+              </div>
+              <div class="field full">
+                <label for="prop-rationale">Agent Rationale</label>
+                <textarea id="prop-rationale" rows="3"
+                  maxlength="500">Confirmed dinner reservation for 4 at approved restaurant.</textarea>
+              </div>
+              <div class="full" style="display:flex; justify-content:flex-end;">
+                <button id="btn-submit-proposal" type="submit" class="btn-primary">Submit Proposal</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Tab 2: Agent Simulator -->
+      <section id="tab-simulator" class="tab-panel hidden" role="tabpanel">
+        <div class="card controls-bar">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button id="btn-run-simulate" type="button" class="btn-outline">Run 5-Scenario Walkthrough</button>
+            <span style="color:var(--border-strong);">|</span>
+            <span style="font-size:12px; font-weight:600; color:var(--muted);">Agent Profile:</span>
+            <div id="profile-segmented" class="segmented" role="group" aria-label="Agent profile">
+              <button type="button" class="active" data-profile="mixed">mixed</button>
+              <button type="button" data-profile="sneaky_drift">sneaky_drift</button>
+              <button type="button" data-profile="clean">clean</button>
+            </div>
+            <label
+              style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;">
+              <input id="chk-use-llm" type="checkbox" style="width:auto; padding:0;" />
+              Use Qwen2.5 LLM
+            </label>
+          </div>
+          <button id="btn-run-agent" type="button" class="btn-primary">Run AI Shopping Agent</button>
+        </div>
+
+        <div id="sim-results-area">
+          <div class="empty-state">
+            <h3>Run a walkthrough or live tool-calling agent</h3>
+            <p>See how Agent Guard stops off-script drift, duplicate retries, and over-budget upgrades before
+              settlement.</p>
+            <div style="display:flex; gap:10px; justify-content:center; margin-top:14px; flex-wrap:wrap;">
+              <button type="button" class="btn-outline"
+                onclick="document.getElementById('btn-run-simulate').click()">Run 5-Scenario Walkthrough</button>
+              <button type="button" class="btn-primary" onclick="document.getElementById('btn-run-agent').click()">Run
+                AI Shopping Agent</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: ML Risk Model -->
+      <section id="tab-diagnostics" class="tab-panel hidden" role="tabpanel">
+        <div id="diagnostics-content"></div>
+      </section>
+
+      <!-- Tab 4: Cryptographic Audit Ledger -->
+      <section id="tab-ledger" class="tab-panel hidden" role="tabpanel">
+        <div class="card"
+          style="margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 class="section-title" style="margin-bottom:2px;">SHA-256 Hash-Chained Audit Ledger</h2>
+            <div style="font-size:12px; color:var(--muted);">Each entry commits to its predecessor hash, timestamp, and
+              canonical JSON payload.</div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btn-verify-chain" type="button" class="btn-primary">Verify Hash Chain</button>
+            <button id="btn-tamper" type="button" class="btn-danger-ghost">Simulate Tamper</button>
+          </div>
+        </div>
+
+        <div id="tamper-callout" class="callout-error hidden"></div>
+
+        <div class="card" style="padding:0;">
+          <div class="table-wrap" style="border:none;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Timestamp</th>
+                  <th>Event Type</th>
+                  <th>Prev Hash → Entry Hash</th>
+                  <th>Payload</th>
+                </tr>
+              </thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 5. Institutional Footer -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>Synthetic Stand-In Notice:</strong> All merchants, prices, receipts, and <span
+          class="mono">MockPaymentRail</span> are fictional stand-ins. No real card data, credentials, or payment rails
+        are touched.
+      </div>
+      <div class="footer-links">
+        <button type="button" class="footer-link" data-nav="overview">Mandates &amp; Proposals</button>
+        <button type="button" class="footer-link" data-nav="simulator">Agent Simulator</button>
+        <button type="button" class="footer-link" data-nav="diagnostics">ML Risk Model</button>
+        <button type="button" class="footer-link" data-nav="ledger">Audit Ledger</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- New Mandate Slide-Over Drawer -->
+  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside id="mandate-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="section-header" style="margin-bottom:18px;">
+      <h2 id="drawer-title" class="section-title">Create New Mandate</h2>
+      <button id="btn-close-drawer" type="button" class="btn-ghost btn-sm" aria-label="Close drawer">✕</button>
+    </div>
+
+    <form id="new-mandate-form" class="form-grid">
+      <div class="field full">
+        <label for="nm-title">Mandate Title</label>
+        <input id="nm-title" type="text" value="Client dinner in SoHo" maxlength="120" required />
+      </div>
+      <div class="field">
+        <label for="nm-user">User ID</label>
+        <input id="nm-user" type="text" value="alex" maxlength="64" required />
+      </div>
+      <div class="field">
+        <label for="nm-category">Category</label>
+        <select id="nm-category">
+          <option value="dining">dining</option>
+          <option value="hotel">hotel</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="nm-max">Max Total ($)</label>
+        <input id="nm-max" class="mono" type="number" step="0.01" min="1" value="250" required />
+      </div>
+      <div class="field">
+        <label for="nm-auto">Auto-Approve Under ($)</label>
+        <input id="nm-auto" class="mono" type="number" step="0.01" min="0" value="120" />
+      </div>
+      <div class="field full">
+        <label for="nm-merchants">Allowed Merchants (comma-separated, blank = any)</label>
+        <input id="nm-merchants" type="text" value="Trattoria Rosa, Osteria Blu" />
+      </div>
+      <div class="field">
+        <label for="nm-party">Party Size (optional)</label>
+        <input id="nm-party" class="mono" type="number" min="1" max="1000" value="4" />
+      </div>
+      <div class="field">
+        <label for="nm-expires">Expires In Minutes (optional)</label>
+        <input id="nm-expires" class="mono" type="number" min="1" max="525600" placeholder="10080" />
+      </div>
+      <div class="full" style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+        <button id="btn-cancel-drawer" type="button" class="btn-ghost">Cancel</button>
+        <button id="btn-save-mandate" type="submit" class="btn-primary">Create Mandate</button>
+      </div>
+    </form>
+  </aside>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+
+</html>
