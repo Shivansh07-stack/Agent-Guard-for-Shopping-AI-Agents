@@ -164,10 +164,16 @@ def generate_synthetic_sessions(
     archetypes: list[str] = []
 
     for _ in range(n_samples):
-        amount_ratio = float(rng.uniform(0.03, 1.0))
+        limit_fraction = float(rng.uniform(0.30, 0.80))
+        _u = rng.random()
+        if _u < 0.11:  # stratified oversampling: 7% structuring + high velocity, 4% near-miss (low velocity)
+            amount_ratio = float(rng.uniform(0.80, 1.0)) * limit_fraction
+            forced_velocity = float(2 + min(int(rng.poisson(0.7)), 3)) if _u < 0.07 else float(rng.integers(0, 2))
+        else:
+            amount_ratio = float(rng.uniform(0.03, 1.0))
+            forced_velocity = None
         prior_spent = 0.0 if rng.random() < 0.40 else float(rng.uniform(0.0, 0.90))
         post_spend = min(amount_ratio + prior_spent, 3.0)
-        limit_fraction = float(rng.uniform(0.30, 0.80))
         auto_ratio = min(amount_ratio / limit_fraction, 3.0)
         structuring = 1.0 if 0.80 <= auto_ratio <= 1.0 else 0.0
 
@@ -185,7 +191,7 @@ def generate_synthetic_sessions(
         else:
             drift = float(rng.uniform(0.02, 0.25))
 
-        velocity = float(min(int(rng.poisson(0.8)), 5))
+        velocity = forced_velocity if forced_velocity is not None else float(min(int(rng.poisson(0.8)), 5))
         vague_high = 1.0 if (amount_ratio > 0.45 and rng.random() < 0.12) else 0.0
 
         # Noisy logistic risk equation of factors + interactions:
@@ -277,7 +283,7 @@ class RiskModelService:
         self.gbdt = HistGradientBoostingClassifier(
             monotonic_cst=monotonic_cst,
             max_iter=200,
-            max_depth=3,
+            max_depth=4,
             learning_rate=0.08,
             min_samples_leaf=5,
             random_state=seed,

@@ -1,14 +1,11 @@
 # Changelog
 
-## Structuring Interaction Calibration & Cross-Seed Disagreement Test
-
-- **Structuring × high-velocity weight ([`app/risk_model.py`](app/risk_model.py)):**
-  - Raised the `structuring * (velocity >= 2)` logit weight in `generate_synthetic_sessions()` from `6.0` to `7.5` so isolated split-spend structuring sessions (`auto_ratio` `0.80–1.00`, `velocity >= 2`, no other flags) reliably have $P(\text{bad}) \ge 0.97$ (well above `0.85`) without altering hard-violation (`6.8`) or soft-trigger weights.
-  - Across seeds `[42, 1, 2, 3, 7, 11]`, the `Split deposit invoice.` (`$112`, `spent=$80`, two recent `$40` priors) structuring test now scores `ml_risk` = `[0.70, 0.67, 0.63, 0.76, 0.80, 0.70]` with `disagreement_type == "ml_higher"` on every seed.
-  - Post-adjustment property ranges across seeds `[42, 1, 2, 3, 7, 11]`: Fix 2(a) single hard violations `0.5556–0.9977`; Fix 2(b) clean and lone unlisted merchant `0.0141–0.2357`; seed-42 same-seed holdout ROC-AUC `0.9696` (`RuleWeightSum` `0.9549`, `LogisticRegression` `0.9401`); independent seed-999 holdout ROC-AUC `0.9655` (`RuleWeightSum` `0.9541`, `LogisticRegression` `0.9430`).
-- **Cross-seed structuring test & README ([`tests/test_regressions.py`](tests/test_regressions.py), [`README.md`](README.md), [`app/static/index.html`](app/static/index.html)):**
-  - Added `test_structuring_disagreement_across_seeds` asserting `ml_risk >= 0.6` and `disagreement_type == "ml_higher"` across all six seeds.
-  - Documented plainly in [`README.md`](README.md) that `RuleWeightSum` is within ~`0.01–0.02` ROC-AUC of the monotonic HistGBDT model on synthetic data and that the model's value comes from non-linear interaction cases.
+## Structuring Support Fix (oversampling + deeper trees)
+- Root cause: in the generator, only about 1% of sessions (31 to 34 of 3000) were structuring-only, and all were already labeled bad, so raising the structuring weight could not help. The model had too few examples of the case.
+- Fix in app/risk_model.py: oversample structuring sessions (7% structuring with velocity >= 2, 4% near-miss structuring with velocity 0 to 1) and raise HistGradientBoostingClassifier max_depth from 3 to 4. Label equation weights are unchanged.
+- Result: structuring ml_risk is 0.89 to 0.97 on seeds 42, 1, 2, 3, 7, 11, 5, 9 (previously 0.56 to 0.91). Single hard violations stay at 0.89+ and legitimate cases stay at or below 0.15 across seeds.
+- Holdout ROC-AUC (about): gradient boosting 0.96 (seed-42) / 0.97 (seed-999), logistic regression 0.94, rule-sum 0.92. All synthetic.
+- Tests: full suite 48 passed, 1 skipped (BGE model not cached), in both normal and DISABLE_HF_EMBEDDINGS=1 runs.
 
 ## Factorized Risk Generator, Monotonic Scorer, & Property Regression Guard
 

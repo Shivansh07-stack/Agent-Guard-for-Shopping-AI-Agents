@@ -18,7 +18,7 @@ A fast, inspectable **trust & guardrail layer** for AI shopping agents (booking 
 
 3. **ML Risk Model vs. Rule Heuristic ([`app/risk_model.py`](app/risk_model.py))**
    - Trains a monotonic `HistGradientBoostingClassifier` alongside `LogisticRegression` and the linear `RuleWeightSum` baseline on 3,000 factor-first synthetic agent sessions (generated independently per factor and labeled via a noisy logistic equation with non-linear interactions).
-   - Achieves `0.9696` ROC-AUC on the seed-42 holdout (`0.9655` on an independent seed-999 holdout) vs. `LogisticRegression` (`0.9401` / `0.9430`) and `RuleWeightSum` (`0.9549` / `0.9541`). The hand-built rule-sum heuristic is within about `0.01` to `0.02` AUC of the model on this synthetic data, and the model's real contribution is the interaction cases (split-spend structuring, unlisted merchant with intent drift), which the test suite checks directly.
+   - Achieves about `0.96` ROC-AUC on the seed-42 holdout and `0.97` on an independent seed-999 holdout, vs. about `0.94` for `LogisticRegression` and about `0.92` for the hand-built `RuleWeightSum`. These are synthetic, self-generated benchmarks, so they show the pipeline works and not real-world performance. The model's real contribution is the interaction cases (split-spend structuring, unlisted merchant with intent drift), which the tests check directly.
    - Surfaces **Rule Risk vs. ML Risk side by side** and flags **disagreements** — such as split-spend structuring just below `auto_approve_under` at high velocity where rule weights sum to `0.00` while the ML model flags elevated risk.
 
 4. **Tool-Calling Dinner & Hotel Shopping Agent ([`app/agent.py`](app/agent.py), [`app/simulator.py`](app/simulator.py))**
@@ -71,6 +71,8 @@ Install core and dev dependencies:
 ```bash
 pip install -r requirements-dev.txt
 ```
+
+Core dependencies in [`requirements.txt`](requirements.txt) pin `scikit-learn==1.7.2` and `numpy==2.2.6`. Model scores can shift slightly across scikit-learn versions; the pins above are the tested versions.
 
 Optional extras for local ONNX semantic embeddings and live OpenAI-compatible LLM tool calling:
 
